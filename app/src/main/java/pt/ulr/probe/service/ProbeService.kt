@@ -37,7 +37,7 @@ class ProbeService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION_ID, notification("Measuring"), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         val g = graph
-        g.startSensors()
+        g.acquireSensors("service")
         acquireWakeLock()
         when (intent?.action) {
             ACTION_START -> {
@@ -70,7 +70,7 @@ class ProbeService : Service() {
         watcher?.cancel()
         watcher = null
         releaseWakeLock()
-        graph.stopSensors()
+        graph.releaseSensors("service")
         super.onDestroy()
     }
 

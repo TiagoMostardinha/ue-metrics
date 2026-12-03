@@ -64,24 +64,27 @@ class Graph(app: Application) {
         skip = AndroidSkipPolicy(app, runsDir),
     )
 
-    private var sensorsOn = false
+    private val sensorUsers = mutableSetOf<String>()
 
-    /** Starts the cellular request, radio callback and GPS updates (idempotent). */
+    /**
+     * Starts the cellular request, radio callback and GPS updates for [user] ("ui", "service").
+     * They keep running while any user holds them, so the screen and the run never stop each other's.
+     */
     @Synchronized
-    fun startSensors() {
-        if (sensorsOn) return
-        path.start()
-        radio.start()
-        gps.start()
-        sensorsOn = true
+    fun acquireSensors(user: String) {
+        if (sensorUsers.isEmpty()) {
+            path.start()
+            radio.start()
+            gps.start()
+        }
+        sensorUsers += user
     }
 
     @Synchronized
-    fun stopSensors() {
-        if (!sensorsOn) return
+    fun releaseSensors(user: String) {
+        if (!sensorUsers.remove(user) || sensorUsers.isNotEmpty()) return
         gps.stop()
         radio.stop()
         path.stop()
-        sensorsOn = false
     }
 }

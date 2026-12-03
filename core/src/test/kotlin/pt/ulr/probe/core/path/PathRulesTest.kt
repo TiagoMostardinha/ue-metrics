@@ -48,10 +48,16 @@ class PathRulesTest {
             .single().startsWith("No mobile service"))
 
     @Test
-    fun `wrong network, no server, overheating and low battery all block`() {
-        val b = PreflightRules.blockers(
-            ready.copy(plmn = "26801", serverReachable = false, thermalSevere = true, batteryPct = 10), strict)
-        assertEquals(4, b.size)
+    fun `wrong network, overheating and low battery all block`() {
+        val b = PreflightRules.blockers(ready.copy(plmn = "26801", thermalSevere = true, batteryPct = 10), strict)
+        assertEquals(3, b.size)
+    }
+
+    @Test
+    fun `a server that ignores ping only warns`() {
+        val f = ready.copy(serverReachable = false)
+        assertTrue(PreflightRules.blockers(f, strict).isEmpty())
+        assertTrue(PreflightRules.warnings(f).single().startsWith("iperf3 server does not answer ping"))
     }
 
     @Test

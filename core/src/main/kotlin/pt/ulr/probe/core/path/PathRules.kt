@@ -42,7 +42,6 @@ object PreflightRules {
             add("On network ${f.plmn}, but settings expect ${policy.expectedPlmn}: change or clear the PLMN in test settings")
         }
         if (f.inService && f.cellIp == null) add("Mobile data has no IPv4 address: check mobile data / APN")
-        if (f.serverReachable == false) add("iperf3 server does not answer ping: check the server address and that it is reachable from this SIM")
         if (f.thermalSevere) add("Phone is too hot")
         if (f.batteryPct != null && f.batteryPct < MIN_BATTERY_PCT && f.charging != true) {
             add("Battery below ${MIN_BATTERY_PCT}%: connect the power bank")
@@ -53,6 +52,8 @@ object PreflightRules {
     fun warnings(f: PreflightFacts): List<String> = buildList {
         if (f.gpsFixAgeMs == null) add("No GPS fix yet")
         else if (f.gpsFixAgeMs > MAX_GPS_AGE_MS) add("GPS fix is ${f.gpsFixAgeMs / 1000} s old")
+        // Ping is only a hint: many iperf3 servers drop ICMP but still accept tests, so it never blocks a run.
+        if (f.serverReachable == false) add("iperf3 server does not answer ping: tests may fail if it is not reachable from this SIM")
         if (f.serverReachable == null) add("Could not check the iperf3 server")
     }
 }

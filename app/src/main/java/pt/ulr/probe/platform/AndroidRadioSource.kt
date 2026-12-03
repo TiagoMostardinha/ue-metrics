@@ -11,6 +11,7 @@ import android.telephony.CellSignalStrengthNr
 import android.telephony.ServiceState
 import android.telephony.SignalStrength
 import android.telephony.TelephonyCallback
+import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
 import kotlinx.coroutines.suspendCancellableCoroutine
 import pt.ulr.probe.core.outcome.RadioCheck
@@ -40,19 +41,24 @@ class AndroidRadioSource(context: Context, private val path: CellularPath) : Rad
     private val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "radio").apply { isDaemon = true } }
 
     @Volatile private var signal: SignalStrength? = null
-    @Volatile private var signalAtMs: Long = 0
     @Volatile private var service: ServiceState? = null
+    /** TelephonyDisplayInfo override, e.g. NR_NSA when an LTE anchor carries 5G NR. */
+    @Volatile private var overrideType: Int = TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NONE
 
     private val callback = object : TelephonyCallback(),
         TelephonyCallback.SignalStrengthsListener,
-        TelephonyCallback.ServiceStateListener {
+        TelephonyCallback.ServiceStateListener,
+        TelephonyCallback.DisplayInfoListener {
         override fun onSignalStrengthsChanged(s: SignalStrength) {
             signal = s
-            signalAtMs = SystemClock.elapsedRealtime()
         }
 
         override fun onServiceStateChanged(s: ServiceState) {
             service = s
+        }
+
+        override fun onDisplayInfoChanged(info: TelephonyDisplayInfo) {
+            overrideType = info.overrideNetworkType
         }
     }
 
@@ -66,22 +72,28 @@ class AndroidRadioSource(context: Context, private val path: CellularPath) : Rad
     override suspend fun read(): RadioReading {
         val cells = freshCellInfo()
         val now = SystemClock.elapsedRealtime()
-        val nrCell = cells?.filterIsInstance<CellInfoNr>()?.firstOrNull { it.isRegistered }
         val lteCell = cells?.filterIsInstance<CellInfoLte>()?.firstOrNull { it.isRegistered }
+        val nrCells = cells?.filterIsInstance<CellInfoNr>().orEmpty()
+        val nsa = overrideType == TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA ||
+            overrideType == TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED
+        // In SA the NR cell is the registered one; in NSA it is the secondary NR cell next to the LTE anchor.
+        val nrCell = nrCells.firstOrNull { it.isRegistered } ?: nrCells.takeIf { nsa }?.firstOrNull()
         val id = nrCell?.cellIdentity as? CellIdentityNr
 
-        // Prefer the signal callback (updates more often); fall back to the registered NR cell.
-        val sigNr = signal?.getCellSignalStrengths(CellSignalStrengthNr::class.java)?.firstOrNull()
+        // The latest modem report (getter) is freshest; its timestamp says how old it really is.
+        val latest = runCatching { tm.signalStrength }.getOrNull() ?: signal
+        val sigNr = latest?.getCellSignalStrengths(CellSignalStrengthNr::class.java)?.firstOrNull()
         val nrSig = sigNr ?: nrCell?.cellSignalStrength as? CellSignalStrengthNr
         val sigAge = when {
-            sigNr != null -> now - signalAtMs
+            sigNr != null -> latest?.timestampMillis?.let { now - it }
             nrCell != null -> now - nrCell.timestampMillis
             else -> null
-        }
+        }?.coerceAtLeast(0)
 
         // dataNetworkType is UNKNOWN while no data session is active; a registered NR cell still means NR.
-        val rat = ratName(tm.dataNetworkType) ?: when {
-            nrCell != null -> "NR_SA"
+        val rat = ratName(tm.dataNetworkType, nsa) ?: when {
+            nrCells.any { it.isRegistered } -> "NR_SA"
+            lteCell != null && nsa -> "NR_NSA"
             lteCell != null -> "LTE"
             else -> null
         }
@@ -135,9 +147,9 @@ class AndroidRadioSource(context: Context, private val path: CellularPath) : Rad
         null
     }
 
-    private fun ratName(type: Int): String? = when (type) {
+    private fun ratName(type: Int, nsa: Boolean): String? = when (type) {
         TelephonyManager.NETWORK_TYPE_NR -> "NR_SA"
-        TelephonyManager.NETWORK_TYPE_LTE -> "LTE"
+        TelephonyManager.NETWORK_TYPE_LTE -> if (nsa) "NR_NSA" else "LTE"
         TelephonyManager.NETWORK_TYPE_UNKNOWN -> null
         else -> "OTHER_$type"
     }

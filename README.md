@@ -24,4 +24,24 @@ The Nix dev shell provides the JDK and the Android SDK (platform 36, build-tools
 nix develop
 ./gradlew :core:test :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+scripts/device-prep.sh            # once per phone: permissions, Doze whitelist, Wi-Fi off
+```
+
+## After a walk
+
+Press Stop in the app, then on the computer:
+
+```bash
+scripts/pull-runs.sh runs/        # adb pull every run, then check each file
+```
+
+Each `runs/<run_id>/phone.jsonl` is checked: valid records, `seq` 1..N with no gaps, starts with
+`run_start`, ends with `run_stop`. Install `jsonschema` (`pip install jsonschema`) to also validate
+every line against `schema/v1/record.schema.json`.
+
+## Tests
+
+```bash
+nix develop --command ./gradlew :core:test :app:assembleDebug
+python3 -m unittest discover -s scripts
 ```

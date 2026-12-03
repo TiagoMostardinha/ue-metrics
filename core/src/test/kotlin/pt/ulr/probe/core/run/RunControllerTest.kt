@@ -169,6 +169,22 @@ class RunControllerTest {
     }
 
     @Test
+    fun `the run file passes the pull script's checker`() = runTest {
+        val python = listOf("python3", "--version").let { runCatching { ProcessBuilder(it).start().waitFor() }.getOrNull() }
+        org.junit.Assume.assumeTrue("python3 not available", python == 0)
+        val c = controller(okRunner())
+        c.start(settings, "cfgA")
+        advanceTimeBy(30_000)
+        c.stop()
+        c.join()
+        val script = File(System.getProperty("repoRoot"), "scripts/check_runs.py")
+        val p = ProcessBuilder("python3", script.path, tmp.root.path).redirectErrorStream(true).start()
+        val out = p.inputStream.bufferedReader().readText()
+        assertEquals(out, 0, p.waitFor())
+        assertTrue(out, out.startsWith("OK"))
+    }
+
+    @Test
     fun `radio is sampled every second, including while a test runs`() = runTest {
         val c = controller(okRunner())
         c.start(settings, null)

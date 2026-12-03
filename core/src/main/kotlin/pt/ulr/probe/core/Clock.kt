@@ -13,12 +13,6 @@ interface Clock {
     fun monoMs(): Long
 }
 
-object SystemClock : Clock {
-    private val start = System.nanoTime()
-    override fun wallMs(): Long = System.currentTimeMillis()
-    override fun monoMs(): Long = (System.nanoTime() - start) / 1_000_000
-}
-
 private val ISO_MS: DateTimeFormatter =
     DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
 

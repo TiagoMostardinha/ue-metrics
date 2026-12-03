@@ -110,6 +110,15 @@ class OutcomeMapperTest {
     @Test fun `no output and no timeout is TEST_ERROR`() =
         assertEquals(Outcome.TEST_ERROR, after("empty_hang.jsonl", exec = ExecInfo(exitCode = 1)).outcome)
 
+    @Test fun `falling back to LTE during a failed test is a coverage drop`() {
+        val d = after("connect_timeout.jsonl", post = nr.copy(rat = "LTE", plmn = "26801", cellIp = "100.64.1.2"))
+        assertEquals(Outcome.COV_DROP, d.outcome)
+        assertEquals("post_rat=LTE", d.detail)
+    }
+
+    @Test fun `moving to another PLMN during a failed test is a coverage drop`() =
+        assertEquals(Outcome.COV_DROP, after("connect_timeout.jsonl", post = nr.copy(plmn = "26801")).outcome)
+
     @Test fun `unknown post reading does not turn a failure into a coverage drop`() =
         assertEquals(Outcome.NET_NO_DATA, after("connect_timeout.jsonl", post = unknown).outcome)
 

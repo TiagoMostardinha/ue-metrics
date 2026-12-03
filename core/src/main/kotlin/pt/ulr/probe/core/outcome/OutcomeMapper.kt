@@ -84,7 +84,7 @@ object OutcomeMapper {
         val postPath = pathProblem(post, expectedPlmn)?.takeIf { moved > 0 }
         (bytesProblem ?: ipProblem ?: postPath)?.let { return Decision(Outcome.PATH_WRONG, pathDetail = it) }
 
-        val lost = lostCoverage(pre, post)
+        val lost = lostCoverage(pre, post, expectedPlmn)
         val complete = run.ended && run.error == null && summary.nIv >= targetIntervals && (summary.stallS ?: 0.0) == 0.0
         if (complete) return Decision(Outcome.OK)
 
@@ -126,8 +126,11 @@ object OutcomeMapper {
     }
 
     /** Why coverage was lost between [pre] and [post], or null if it wasn't (or isn't known). */
-    private fun lostCoverage(pre: RadioCheck, post: RadioCheck): String? = when {
+    private fun lostCoverage(pre: RadioCheck, post: RadioCheck, expectedPlmn: String?): String? = when {
         post.positivelyNoService -> "post_service=${post.service}"
+        pre.isNr == true && post.isNr == false -> "post_rat=${post.rat}"
+        expectedPlmn != null && pre.plmn == expectedPlmn && post.plmn != null && post.plmn != expectedPlmn ->
+            "post_plmn=${post.plmn}"
         pre.cellIp != null && post.cellIp == null && post.service != Service.UNKNOWN -> "post_no_cell_ip"
         else -> null
     }

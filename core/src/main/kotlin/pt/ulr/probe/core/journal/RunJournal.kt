@@ -4,6 +4,7 @@ import pt.ulr.probe.core.Clock
 import pt.ulr.probe.core.isoUtc
 import pt.ulr.probe.core.schema.Event
 import pt.ulr.probe.core.schema.InvalidRecordException
+import pt.ulr.probe.core.schema.Outcome
 import pt.ulr.probe.core.schema.Record
 import pt.ulr.probe.core.schema.RecordCodec
 import pt.ulr.probe.core.schema.RunResume
@@ -34,6 +35,8 @@ data class Recovery(
     val lastBootId: String?,
     /** Bytes of a cut-off last line that were moved to `phone.jsonl.corrupt`. */
     val corruptBytes: Int,
+    /** Outcomes of the `test` records already in the file, so `run_stop` can count the whole run. */
+    val outcomeCounts: Map<Outcome, Int> = emptyMap(),
 ) {
     /** The run was interrupted (app killed or phone rebooted) and should continue with a `run_resume`. */
     val needsResume: Boolean get() = hasRunStart && !hasRunStop
@@ -148,6 +151,7 @@ class RunJournal(
         var hasStart = false
         var hasStop = false
         var lastBoot: String? = null
+        val counts = mutableMapOf<Outcome, Int>()
         String(bytes, 0, goodLength, Charsets.UTF_8).lineSequence().filter { it.isNotBlank() }.forEach { line ->
             val r = try {
                 RecordCodec.decode(line)
@@ -159,7 +163,8 @@ class RunJournal(
             lastBoot = r.bootId
             if (r is RunStart) hasStart = true
             if (r is RunStop) hasStop = true
+            if (r is TestResult) counts.merge(r.outcome, 1, Int::plus)
         }
-        return Recovery(lastSeq, hasStart, hasStop, lastBoot, corruptBytes)
+        return Recovery(lastSeq, hasStart, hasStop, lastBoot, corruptBytes, counts)
     }
 }

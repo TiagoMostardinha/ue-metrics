@@ -12,7 +12,7 @@ Android probe (`ulr`) that measures the maximum UL and DL throughput a phone get
 | Path | What |
 |---|---|
 | `core/` | Pure Kotlin/JVM module: record schema, iperf3 `--json-stream` parser, outcome codes, run journal, scheduler. No Android dependencies, so it is unit-tested on the JVM. |
-| `app/` | Android app (`pt.ulr.probe`, minSdk 31). Ships iperf 3.20 as `libiperf3.so` (arm64, taken from npua). |
+| `app/` | Android app (`pt.ulr.probe`), built for one phone: Nothing A059P, Android 16 (minSdk 36), arm64. Ships iperf 3.20 as `libiperf3.so` (arm64, taken from npua). |
 | `schema/v1/` | Record JSON Schema and example records, for anything that reads the pulled files. |
 | `fixtures/` | Captured iperf3 outputs used by the parser tests. |
 

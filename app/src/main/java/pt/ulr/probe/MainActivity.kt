@@ -285,6 +285,7 @@ private fun GpsBox(gps: GpsFix?, modifier: Modifier) {
         Line("Fix", if (gps == null) "none" else if (fresh) "OK" else "stale", if (fresh) Good else Bad)
         Line("Lat", gps?.lat?.let { String.format(Locale.ROOT, "%.5f", it) } ?: "–")
         Line("Lon", gps?.lon?.let { String.format(Locale.ROOT, "%.5f", it) } ?: "–")
+        Line("Height", gps?.altM?.let { String.format(Locale.ROOT, "%.0f m", it) } ?: "–")
         Line("Accuracy", gps?.accM?.let { String.format(Locale.ROOT, "±%.0f m", it) } ?: "–",
             if ((gps?.accM ?: 99.0) <= 25.0) Good else Warn)
         Line("Speed", gps?.spdMps?.let { String.format(Locale.ROOT, "%.1f m/s", it) } ?: "–")

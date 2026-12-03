@@ -10,7 +10,8 @@ android {
 
     defaultConfig {
         applicationId = "pt.ulr.probe"
-        minSdk = 31
+        // Built for one phone only: Nothing A059P, Android 16 (SDK 36), arm64, 4 KB pages, dual SIM.
+        minSdk = 36
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"

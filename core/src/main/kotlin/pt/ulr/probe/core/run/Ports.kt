@@ -52,6 +52,9 @@ data class GpsFix(
     val provider: String?,
     val ageMs: Long?,
     val gpsTimeOffsetMs: Long?,
+    /** Satellites used in the last fix, and visible (from GnssStatus). */
+    val satsUsed: Int? = null,
+    val satsVisible: Int? = null,
 ) {
     fun snapshot() = GpsSnapshot(lat, lon, accM, ageMs)
 }

@@ -51,14 +51,26 @@ class ProcessIperfRunner(
         // A plain daemon thread: a blocking read can't be cancelled, and a killed process's
         // children may keep the pipe open, so the caller must never wait on it unboundedly.
         val reader = Thread({
-            runCatching {
+            try {
                 process.inputStream.bufferedReader().useLines { lines ->
                     lines.forEach { line ->
                         lastOutput.set(clock.monoMs())
-                        synchronized(lock) { if (open) onLine(line) else return@useLines }
+                        synchronized(lock) {
+                            if (!open) return@useLines
+                            // Errors from onLine (e.g. the run file can't be written) must end the run.
+                            try {
+                                onLine(line)
+                            } catch (e: Throwable) {
+                                readFailure.set(e)
+                                return@useLines
+                            }
+                        }
                     }
                 }
-            }.onFailure { readFailure.set(it) }
+            } catch (e: IOException) {
+                // Reading the pipe failed: on Android the stream is closed when the process exits,
+                // which can interrupt a read in progress. The output is over; nothing to report.
+            }
         }, "iperf3-stdout").apply { isDaemon = true; start() }
         try {
             var timedOut = false

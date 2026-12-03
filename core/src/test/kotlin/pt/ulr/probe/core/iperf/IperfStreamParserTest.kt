@@ -114,4 +114,12 @@ class IperfStreamParserTest {
         val zero = parse("ul_trailing_zero_sliver.jsonl").summarize()
         assertEquals(0.0, zero.stallS!!, 0.0)
     }
+
+    @Test
+    fun `a text-mode server's receiver rate is read from server_output_text (real capture)`() {
+        val run = parse("ul_real_text_server.jsonl")
+        assertTrue(run.ended)
+        assertEquals(18.9e6, run.serverBps!!, 1.0)
+        assertEquals(2, run.summarize().nIv) // 2 measured seconds after the omitted one
+    }
 }

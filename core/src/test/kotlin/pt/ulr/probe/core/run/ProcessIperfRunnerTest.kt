@@ -68,4 +68,13 @@ class ProcessIperfRunnerTest {
         assertNotNull(r.execError)
         assertNull(r.exitCode)
     }
+
+    @Test
+    fun `an error from onLine is reported, so a failing run file ends the run`() = runBlocking {
+        val exe = script("echo one; echo two")
+        val e = runCatching {
+            ProcessIperfRunner(exe, clock = wallClock).run(emptyList(), 5_000, 3_000) { throw java.io.IOException("disk full") }
+        }.exceptionOrNull()
+        assertEquals("disk full", e?.message)
+    }
 }

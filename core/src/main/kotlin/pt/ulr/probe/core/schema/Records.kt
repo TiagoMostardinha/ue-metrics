@@ -238,6 +238,9 @@ data class Gps(
     val provider: String?,
     @SerialName("age_ms") val ageMs: Long?,
     @SerialName("gps_time_offset_ms") val gpsTimeOffsetMs: Long?,
+    /** Added within v1 (optional): satellites used in the fix and visible. */
+    @SerialName("sats_used") val satsUsed: Int? = null,
+    @SerialName("sats_visible") val satsVisible: Int? = null,
 ) : Record
 
 @Serializable

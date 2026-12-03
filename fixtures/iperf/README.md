@@ -15,4 +15,5 @@
 | `connect_timeout.jsonl` | Connection timed out (no route / data session down) |
 | `ul_trailing_sliver.jsonl` | Complete UL test with a 0.03 s final interval carrying 12 kB |
 | `ul_trailing_zero_sliver.jsonl` | Complete UL test with a 0.03 s final interval carrying 0 bytes |
+| `ul_real_text_server.jsonl` | **Real capture** (phone iperf 3.20 → 172.17.0.1:5202, 2026-12-03): UL `-t 2 -O 1` with `--get-server-output` against a server run without `-J`, so the server report arrives as `server_output_text` |
 | `ul_noise_line.jsonl` | A non-JSON line mixed into the stream |

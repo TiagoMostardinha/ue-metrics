@@ -177,6 +177,27 @@ class RunController(
         return true
     }
 
+    /**
+     * Closes a run that was cut off (e.g. the app was updated or force-stopped) and is not going to
+     * be resumed: appends `run_stop` with reason `interrupted` so the file is complete. Only while idle.
+     * Returns the run id that was closed, or null.
+     */
+    fun closeInterrupted(): String? {
+        if (_live.value.state != RunState.IDLE) return null
+        val (runId, _) = findInterrupted(runsDir) ?: return null
+        return runCatching {
+            RunJournal(runsDir, dev(), runId, device.bootId(), clock).use { j ->
+                val counts = j.recovery.outcomeCounts
+                j.append {
+                    RunStop(dev = it.dev, runId = it.runId, seq = it.seq, ts = it.ts, monoMs = it.monoMs,
+                        bootId = it.bootId, reason = "interrupted", finalSeq = it.seq,
+                        counts = counts.mapKeys { (k, _) -> k.name } + ("tests" to counts.values.sum()))
+                }
+            }
+            runId
+        }.getOrNull()
+    }
+
     /** Asks the run to stop after the current test, or cancels a start that is still in preflight. */
     fun stop() {
         when (_live.value.state) {
@@ -254,7 +275,7 @@ class RunController(
                     Gps(dev = it.dev, runId = it.runId, seq = it.seq, ts = it.ts, monoMs = it.monoMs,
                         bootId = it.bootId, lat = fix.lat, lon = fix.lon, accM = fix.accM, altM = fix.altM,
                         spdMps = fix.spdMps, brgDeg = fix.brgDeg, provider = fix.provider, ageMs = fix.ageMs,
-                        gpsTimeOffsetMs = fix.gpsTimeOffsetMs)
+                        gpsTimeOffsetMs = fix.gpsTimeOffsetMs, satsUsed = fix.satsUsed, satsVisible = fix.satsVisible)
                 }
             }
             _live.update {

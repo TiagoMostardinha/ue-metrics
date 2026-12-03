@@ -15,5 +15,7 @@
   "brg_deg": 87.0,
   "provider": "gps",
   "age_ms": 300,
-  "gps_time_offset_ms": -120
+  "gps_time_offset_ms": -120,
+  "sats_used": 14,
+  "sats_visible": 31
 }

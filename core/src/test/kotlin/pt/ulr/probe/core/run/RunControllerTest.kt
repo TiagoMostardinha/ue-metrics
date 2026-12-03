@@ -324,6 +324,24 @@ class RunControllerTest {
     }
 
     @Test
+    fun `an interrupted run that is not resumed is closed with reason interrupted`() = runTest {
+        val killable = CoroutineScope(StandardTestDispatcher(testScheduler) + Job())
+        controller(okRunner(), killable).apply { start(settings, null) }
+        advanceTimeBy(12_000)
+        killable.cancel()
+
+        val c = controller(okRunner())
+        val closed = c.closeInterrupted()
+        assertTrue(closed != null)
+        val recs = records()
+        val stop = recs.last() as RunStop
+        assertEquals("interrupted", stop.reason)
+        assertEquals(recs.filterIsInstance<TestResult>().size, stop.counts["tests"])
+        assertEquals((1L..recs.size).toList(), recs.map { it.seq })
+        assertEquals(null, c.closeInterrupted())
+    }
+
+    @Test
     fun `a second start while running is refused`() = runTest {
         val c = controller(okRunner())
         assertTrue(c.start(settings, null))

@@ -596,6 +596,20 @@
         },
         "gps_time_offset_ms": {
           "$ref": "#/$defs/nint"
+        },
+        "sats_used": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sats_visible": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
         }
       }
     },

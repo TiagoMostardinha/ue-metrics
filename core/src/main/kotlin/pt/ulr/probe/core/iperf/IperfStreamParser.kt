@@ -86,6 +86,11 @@ class IperfStreamParser {
                 serverBps = (data as? JsonObject)?.let(::serverBpsFrom) ?: serverBps
                 null
             }
+            // A server started without -J sends its human-readable report instead.
+            "server_output_text" -> {
+                serverBps = (data as? JsonPrimitive)?.contentOrNull?.let(::serverBpsFromText) ?: serverBps
+                null
+            }
             "error" -> {
                 val msg = (data as? JsonPrimitive)?.contentOrNull ?: data.toString()
                 error = msg
@@ -151,6 +156,15 @@ class IperfStreamParser {
         return StreamEvent.Ended(serverBps)
     }
 
+    /** Receiver bits/s from the server's text summary; the [SUM] line wins when there are several streams. */
+    private fun serverBpsFromText(text: String): Double? {
+        val lines = text.lines().filter { it.trimEnd().endsWith("receiver") }
+        val line = lines.lastOrNull { "[SUM]" in it } ?: lines.lastOrNull() ?: return null
+        val m = RECEIVER_RATE.find(line) ?: return null
+        val unit = when (m.groupValues[2]) { "K" -> 1e3; "M" -> 1e6; "G" -> 1e9; "T" -> 1e12; else -> 1.0 }
+        return m.groupValues[1].toDoubleOrNull()?.times(unit)
+    }
+
     private fun serverBpsFrom(server: JsonObject): Double? =
         ((server["end"] as? JsonObject)?.get("sum_received") as? JsonObject)?.dbl("bits_per_second")
 
@@ -162,6 +176,8 @@ class IperfStreamParser {
     private fun JsonObject.bool(key: String): Boolean? = prim(key)?.booleanOrNull
 
     companion object {
+        private val RECEIVER_RATE = Regex("""([\d.]+)\s+([KMGT]?)bits/sec\s+receiver""")
+
         /** Parses a whole captured output at once (tests, re-processing raw files). */
         fun parseAll(text: String): IperfRun {
             val p = IperfStreamParser()

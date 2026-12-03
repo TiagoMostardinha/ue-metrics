@@ -84,6 +84,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // A run cut off by an app update or force-stop is closed so its file is complete.
+        graph.controller.closeInterrupted()
         if (hasSensorPermissions()) startLive()
     }
 
@@ -222,7 +224,8 @@ private fun TitleRow(live: LiveState) {
 private fun SpeedGauge(name: String, color: Color, live: LiveState, dir: Direction, modifier: Modifier) {
     val last: LastTest? = if (dir == Direction.UL) live.lastUl else live.lastDl
     val testingNow = live.currentDir == dir
-    val bps = if (testingNow) live.currentBps else last?.bps
+    // While a test warms up (omitted first second) keep showing the last result instead of a blank.
+    val bps = if (testingNow) live.currentBps ?: last?.bps else last?.bps
     var scaleMax by remember { mutableDoubleStateOf(Display.gaugeMaxBps(0.0)) }
     val peak = listOfNotNull(bps, last?.peakBps).maxOrNull() ?: 0.0
     if (peak > scaleMax) scaleMax = Display.gaugeMaxBps(peak)
@@ -279,10 +282,12 @@ private fun NetworkBox(r: RadioFields?, dash: DashboardState, modifier: Modifier
 
 @Composable
 private fun GpsBox(gps: GpsFix?, modifier: Modifier) {
-    val fresh = gps != null && (gps.ageMs ?: Long.MAX_VALUE) <= 5_000
+    val fresh = gps?.lat != null && (gps.ageMs ?: Long.MAX_VALUE) <= 5_000
     BoxCard(modifier) {
         Text("GPS", fontWeight = FontWeight.Bold)
-        Line("Fix", if (gps == null) "none" else if (fresh) "OK" else "stale", if (fresh) Good else Bad)
+        Line("Fix", if (gps?.lat == null) "none" else if (fresh) "OK" else "stale", if (fresh) Good else Bad)
+        Line("Satellites", gps?.satsVisible?.let { "${gps.satsUsed ?: 0} / $it" } ?: "–",
+            if ((gps?.satsUsed ?: 0) >= 4) Good else Warn)
         Line("Lat", gps?.lat?.let { String.format(Locale.ROOT, "%.5f", it) } ?: "–")
         Line("Lon", gps?.lon?.let { String.format(Locale.ROOT, "%.5f", it) } ?: "–")
         Line("Height", gps?.altM?.let { String.format(Locale.ROOT, "%.0f m", it) } ?: "–")

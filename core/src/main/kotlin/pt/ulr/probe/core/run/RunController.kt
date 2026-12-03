@@ -25,8 +25,10 @@ import pt.ulr.probe.core.outcome.ExecInfo
 import pt.ulr.probe.core.outcome.OutcomeMapper
 import pt.ulr.probe.core.outcome.RadioCheck
 import pt.ulr.probe.core.outcome.Service
+import pt.ulr.probe.core.radio.EventDetector
 import pt.ulr.probe.core.schema.DeviceInfo
 import pt.ulr.probe.core.schema.Direction
+import pt.ulr.probe.core.schema.Event
 import pt.ulr.probe.core.schema.Flags
 import pt.ulr.probe.core.schema.Gps
 import pt.ulr.probe.core.schema.Interval
@@ -233,11 +235,18 @@ class RunController(
     }
 
     private suspend fun sampleLoop(journal: RunJournal) {
+        val events = EventDetector()
         while (true) { // ends when the run cancels the sampler
             val t0 = clock.monoMs()
             val reading = readRadio()
             journal.append { reading.fields.toRecord(it.dev, it.runId, it.seq, it.ts, it.monoMs, it.bootId) }
             val fix = latestGps()
+            for (e in events.onSample(reading, fix)) {
+                journal.append {
+                    Event(dev = it.dev, runId = it.runId, seq = it.seq, ts = it.ts, monoMs = it.monoMs,
+                        bootId = it.bootId, kind = e.kind, detail = e.detail)
+                }
+            }
             if (fix != null) {
                 journal.append {
                     Gps(dev = it.dev, runId = it.runId, seq = it.seq, ts = it.ts, monoMs = it.monoMs,

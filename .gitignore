@@ -10,3 +10,5 @@ captures/
 .cxx/
 result
 .direnv/
+__pycache__/
+*.pyc

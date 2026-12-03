@@ -20,3 +20,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "ue-metrics"
 include(":core")
+include(":app")

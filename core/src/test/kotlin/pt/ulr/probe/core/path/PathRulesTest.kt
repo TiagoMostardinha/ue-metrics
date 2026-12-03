@@ -7,8 +7,9 @@ import org.junit.Test
 
 /** US-005: choosing the bind address and deciding whether a run may start. */
 class PathRulesTest {
+    private val strict = NetworkPolicy("00101", requireNr = true)
     private val ready = PreflightFacts(
-        wifiConnected = false, cellIp = "10.45.0.7", nrRegistered = true, plmn = "00101",
+        wifiConnected = false, cellIp = "10.45.0.7", inService = true, nrRegistered = true, plmn = "00101",
         gpsFixAgeMs = 800, serverReachable = true, batteryPct = 80, charging = false, thermalSevere = false,
     )
 
@@ -22,35 +23,44 @@ class PathRulesTest {
 
     @Test
     fun `a healthy phone has no blockers or warnings`() {
-        assertTrue(PreflightRules.blockers(ready, "00101").isEmpty())
+        assertTrue(PreflightRules.blockers(ready, strict).isEmpty())
         assertTrue(PreflightRules.warnings(ready).isEmpty())
     }
 
     @Test
     fun `wifi on blocks the run and is listed first`() {
-        val b = PreflightRules.blockers(ready.copy(wifiConnected = true, cellIp = null), "00101")
+        val b = PreflightRules.blockers(ready.copy(wifiConnected = true, cellIp = null), strict)
         assertEquals(2, b.size)
         assertTrue(b.first().startsWith("Wi-Fi is connected"))
     }
 
     @Test
-    fun `unknown NR registration blocks the run`() =
-        assertEquals(listOf("Not registered on 5G NR"), PreflightRules.blockers(ready.copy(nrRegistered = null), "00101"))
+    fun `unknown NR registration blocks a run that requires NR`() =
+        assertTrue(PreflightRules.blockers(ready.copy(nrRegistered = null), strict).single().startsWith("Not on 5G NR"))
+
+    @Test
+    fun `a personal SIM on LTE is fine when any network is allowed`() =
+        assertTrue(PreflightRules.blockers(ready.copy(nrRegistered = false, plmn = "26801"), NetworkPolicy.ANY).isEmpty())
+
+    @Test
+    fun `no service blocks the run whatever the policy`() =
+        assertTrue(PreflightRules.blockers(ready.copy(inService = false, cellIp = null), NetworkPolicy.ANY)
+            .single().startsWith("No mobile service"))
 
     @Test
     fun `wrong network, no server, overheating and low battery all block`() {
         val b = PreflightRules.blockers(
-            ready.copy(plmn = "26801", serverReachable = false, thermalSevere = true, batteryPct = 10), "00101")
+            ready.copy(plmn = "26801", serverReachable = false, thermalSevere = true, batteryPct = 10), strict)
         assertEquals(4, b.size)
     }
 
     @Test
     fun `low battery while charging is fine`() =
-        assertTrue(PreflightRules.blockers(ready.copy(batteryPct = 10, charging = true), "00101").isEmpty())
+        assertTrue(PreflightRules.blockers(ready.copy(batteryPct = 10, charging = true), strict).isEmpty())
 
     @Test
     fun `a missing or old GPS fix only warns`() {
-        assertTrue(PreflightRules.blockers(ready.copy(gpsFixAgeMs = null), "00101").isEmpty())
+        assertTrue(PreflightRules.blockers(ready.copy(gpsFixAgeMs = null), strict).isEmpty())
         assertEquals(listOf("No GPS fix yet"), PreflightRules.warnings(ready.copy(gpsFixAgeMs = null)))
         assertEquals(listOf("GPS fix is 20 s old"), PreflightRules.warnings(ready.copy(gpsFixAgeMs = 20_000)))
     }

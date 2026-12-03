@@ -25,6 +25,7 @@ import pt.ulr.probe.core.outcome.ExecInfo
 import pt.ulr.probe.core.outcome.OutcomeMapper
 import pt.ulr.probe.core.outcome.RadioCheck
 import pt.ulr.probe.core.outcome.Service
+import pt.ulr.probe.core.path.NetworkPolicy
 import pt.ulr.probe.core.radio.EventDetector
 import pt.ulr.probe.core.schema.DeviceInfo
 import pt.ulr.probe.core.schema.Direction
@@ -92,9 +93,9 @@ class RunController(
     private val scope: CoroutineScope,
     private val clock: Clock,
     private val runsDir: File,
-    /** Device id and expected PLMN are read at each run start, so settings changes apply without a restart. */
+    /** Device id and network policy are read when used, so settings changes apply without a restart. */
     private val dev: () -> String,
-    private val expectedPlmn: () -> String?,
+    private val policy: () -> NetworkPolicy,
     private val radio: RadioSource,
     private val gps: GpsSource,
     private val counters: MobileCounters,
@@ -294,7 +295,7 @@ class RunController(
         val port = if (dir == Direction.UL) s.ulPort else s.dlPort
         val target = if (dir == Direction.UL) s.ulS else s.dlS
 
-        OutcomeMapper.beforeTest(skipReason, pre.check, expectedPlmn())?.let { d ->
+        OutcomeMapper.beforeTest(skipReason, pre.check, policy())?.let { d ->
             return writeTest(journal, testId, dir, port, wallStart, monoStart, target, d, pre, null, gpsStart,
                 run = null, exec = null, mobileTx = null, mobileRx = null)
         }
@@ -332,7 +333,7 @@ class RunController(
             val mobileTx = if (tx0 != null && tx1 != null) tx1 - tx0 else null
             val mobileRx = if (rx0 != null && rx1 != null) rx1 - rx0 else null
             val decision = OutcomeMapper.afterTest(
-                pre.check, post.check, expectedPlmn(),
+                pre.check, post.check, policy(),
                 ExecInfo(exec.execError, exec.timedOut, exec.exitCode),
                 run, run.summarize(), target,
                 if (dir == Direction.UL) mobileTx else mobileRx,
@@ -401,7 +402,7 @@ class RunController(
 
     private fun alertFor(r: RadioReading, fix: GpsFix?, s: LiveState): String? = when {
         r.check.positivelyNoService -> "5G lost (no service)"
-        r.check.isNr == false -> "Not on 5G (${r.check.rat})"
+        policy().requireNr && r.check.isNr == false -> "Not on 5G (${r.check.rat})"
         r.check.wifiDefault == true -> "Wi-Fi is on — tests are not valid"
         s.lastUl?.outcome == Outcome.COV_DROP || s.lastDl?.outcome == Outcome.COV_DROP -> "5G dropped during the last test"
         stale(r) -> "Radio values are stale"

@@ -7,6 +7,7 @@ import org.junit.Test
 import pt.ulr.probe.core.iperf.IperfRun
 import pt.ulr.probe.core.iperf.IperfStreamParser
 import pt.ulr.probe.core.iperf.summarize
+import pt.ulr.probe.core.path.NetworkPolicy
 import pt.ulr.probe.core.schema.Outcome
 import java.io.File
 
@@ -14,6 +15,7 @@ import java.io.File
 class OutcomeMapperTest {
     private val dir = File(System.getProperty("repoRoot"), "fixtures/iperf")
     private val plmn = "00101"
+    private val policy = NetworkPolicy(plmn, requireNr = true)
     private val nr = RadioCheck(Service.IN_SERVICE, "NR_SA", plmn, "10.45.0.7", wifiDefault = false)
     private val lost = RadioCheck(Service.OUT_OF_SERVICE, null, null, null, wifiDefault = false)
     private val unknown = RadioCheck(Service.UNKNOWN, null, null, null, wifiDefault = null)
@@ -30,12 +32,12 @@ class OutcomeMapperTest {
     ): Decision {
         val run = fixture(name)
         val summary = run.summarize()
-        return OutcomeMapper.afterTest(pre, post, plmn, exec, run, summary, target, mobile ?: (summary.bytes ?: 0) * 105 / 100)
+        return OutcomeMapper.afterTest(pre, post, policy, exec, run, summary, target, mobile ?: (summary.bytes ?: 0) * 105 / 100)
             .also { covered += it.outcome }
     }
 
     private fun before(skip: String? = null, pre: RadioCheck): Decision? =
-        OutcomeMapper.beforeTest(skip, pre, plmn).also { it?.let { d -> covered += d.outcome } }
+        OutcomeMapper.beforeTest(skip, pre, policy).also { it?.let { d -> covered += d.outcome } }
 
     @Test fun `complete test is OK`() = assertEquals(Outcome.OK, after("ul_ok.jsonl").outcome)
 
@@ -118,6 +120,18 @@ class OutcomeMapperTest {
 
     @Test fun `moving to another PLMN during a failed test is a coverage drop`() =
         assertEquals(Outcome.COV_DROP, after("connect_timeout.jsonl", post = nr.copy(plmn = "26801")).outcome)
+
+    @Test fun `with any network allowed, LTE on another PLMN runs and passes`() {
+        assertNull(OutcomeMapper.beforeTest(null, nr.copy(rat = "LTE", plmn = "26801"), NetworkPolicy.ANY))
+        val run = fixture("ul_ok.jsonl")
+        val s = run.summarize()
+        val d = OutcomeMapper.afterTest(nr.copy(rat = "LTE", plmn = "26801"), nr.copy(rat = "LTE", plmn = "26801"),
+            NetworkPolicy.ANY, ExecInfo(exitCode = 0), run, s, 4, s.bytes)
+        assertEquals(Outcome.OK, d.outcome)
+    }
+
+    @Test fun `Wi-Fi is still a wrong path when any network is allowed`() =
+        assertEquals(Outcome.PATH_WRONG, OutcomeMapper.beforeTest(null, nr.copy(wifiDefault = true), NetworkPolicy.ANY)!!.outcome)
 
     @Test fun `unknown post reading does not turn a failure into a coverage drop`() =
         assertEquals(Outcome.NET_NO_DATA, after("connect_timeout.jsonl", post = unknown).outcome)

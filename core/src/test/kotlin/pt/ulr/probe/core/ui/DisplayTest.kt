@@ -3,6 +3,7 @@ package pt.ulr.probe.core.ui
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import pt.ulr.probe.core.path.NetworkPolicy
 import pt.ulr.probe.core.schema.TestSettings
 
 /** US-009: live-screen formatting and settings validation. */
@@ -19,7 +20,7 @@ class DisplayTest {
         assertEquals("1.5 MB", Display.bytes(1_572_864))
     }
 
-    private val good = SettingsForm.from(TestSettings(server = "10.45.0.1"), "ue01", "00101")
+    private val good = SettingsForm.from(TestSettings(server = "10.45.0.1"), "ue01", NetworkPolicy("00101", requireNr = true))
 
     @Test
     fun `defaults round-trip through the form`() {

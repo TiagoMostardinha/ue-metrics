@@ -264,7 +264,7 @@ private fun IdlePanel(activity: MainActivity, live: LiveState, permissionsOk: Bo
 private fun SettingsSection(activity: MainActivity) {
     val store = activity.graph.settings
     var open by remember { mutableStateOf(false) }
-    var form by remember { mutableStateOf(SettingsForm.from(store.load(), store.deviceId(), store.expectedPlmn())) }
+    var form by remember { mutableStateOf(SettingsForm.from(store.load(), store.deviceId(), store.policy())) }
     var message by remember { mutableStateOf<String?>(null) }
 
     OutlinedButton(onClick = { open = !open }) { Text(if (open) "Hide test settings" else "Test settings") }
@@ -283,14 +283,18 @@ private fun SettingsSection(activity: MainActivity) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Field("Device id", form.dev, modifier = Modifier.weight(1f)) { form = form.copy(dev = it) }
-            Field("PLMN (MCC+MNC)", form.plmn, numeric = true, modifier = Modifier.weight(1f)) { form = form.copy(plmn = it) }
+            Field("PLMN (empty = any)", form.plmn, numeric = true, modifier = Modifier.weight(1f)) { form = form.copy(plmn = it) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Require 5G NR", Modifier.weight(1f))
+            Switch(checked = form.requireNr, onCheckedChange = { form = form.copy(requireNr = it) })
         }
         Button(onClick = {
             form.parse()
                 .onSuccess {
                     store.save(it.settings)
                     store.setDeviceId(it.dev)
-                    store.setExpectedPlmn(it.plmn)
+                    store.setPolicy(it.plmn, it.requireNr)
                     message = "Saved. Used from the next run."
                 }
                 .onFailure { message = it.message }

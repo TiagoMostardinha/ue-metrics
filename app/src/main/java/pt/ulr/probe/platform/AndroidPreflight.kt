@@ -7,6 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import pt.ulr.probe.core.outcome.Service
+import pt.ulr.probe.core.path.NetworkPolicy
 import pt.ulr.probe.core.path.PreflightFacts
 import pt.ulr.probe.core.path.PreflightRules
 import pt.ulr.probe.core.run.GpsSource
@@ -23,7 +25,7 @@ class AndroidPreflight(
     private val radio: RadioSource,
     private val gps: GpsSource,
     private val server: () -> String,
-    private val expectedPlmn: () -> String?,
+    private val policy: () -> NetworkPolicy,
 ) : Preflight {
     private val battery = context.getSystemService(BatteryManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
@@ -41,6 +43,7 @@ class AndroidPreflight(
         val facts = PreflightFacts(
             wifiConnected = path.wifiConnected(),
             cellIp = path.cellIp,
+            inService = reading?.check?.service == Service.IN_SERVICE,
             nrRegistered = reading?.let { it.check.isNr == true && !it.check.positivelyNoService },
             plmn = reading?.check?.plmn,
             gpsFixAgeMs = gps.latest()?.ageMs,
@@ -50,6 +53,6 @@ class AndroidPreflight(
             thermalSevere = power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE,
         )
         lastWarnings = PreflightRules.warnings(facts)
-        PreflightRules.blockers(facts, expectedPlmn())
+        PreflightRules.blockers(facts, policy())
     }
 }

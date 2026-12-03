@@ -2,6 +2,7 @@ package pt.ulr.probe.core.outcome
 
 import pt.ulr.probe.core.iperf.IperfRun
 import pt.ulr.probe.core.iperf.TestSummary
+import pt.ulr.probe.core.path.NetworkPolicy
 import pt.ulr.probe.core.schema.Outcome
 
 /** Service state as reported by the phone. UNKNOWN (no reading) never counts as "no service". */
@@ -48,9 +49,9 @@ object OutcomeMapper {
     const val MIN_MOBILE_SHARE = 0.8
     private const val MAX_ERROR_DETAIL = 512
 
-    fun beforeTest(skipReason: String?, pre: RadioCheck, expectedPlmn: String?): Decision? {
+    fun beforeTest(skipReason: String?, pre: RadioCheck, policy: NetworkPolicy): Decision? {
         if (skipReason != null) return Decision(Outcome.SKIPPED, skipReason = skipReason)
-        pathProblem(pre, expectedPlmn)?.let { return Decision(Outcome.PATH_WRONG, pathDetail = it) }
+        pathProblem(pre, policy)?.let { return Decision(Outcome.PATH_WRONG, pathDetail = it) }
         if (pre.positivelyNoService) {
             return Decision(Outcome.COV_NO_SERVICE, detail = "service=${pre.service}")
         }
@@ -63,7 +64,7 @@ object OutcomeMapper {
     fun afterTest(
         pre: RadioCheck,
         post: RadioCheck,
-        expectedPlmn: String?,
+        policy: NetworkPolicy,
         exec: ExecInfo,
         run: IperfRun,
         summary: TestSummary,
@@ -81,10 +82,10 @@ object OutcomeMapper {
         val ipProblem = if (moved > 0 && pre.cellIp != null && post.cellIp != null && post.cellIp != pre.cellIp) {
             "cell_ip ${pre.cellIp}->${post.cellIp}"
         } else null
-        val postPath = pathProblem(post, expectedPlmn)?.takeIf { moved > 0 }
+        val postPath = pathProblem(post, policy)?.takeIf { moved > 0 }
         (bytesProblem ?: ipProblem ?: postPath)?.let { return Decision(Outcome.PATH_WRONG, pathDetail = it) }
 
-        val lost = lostCoverage(pre, post, expectedPlmn)
+        val lost = lostCoverage(pre, post, policy)
         val complete = run.ended && run.error == null && summary.nIv >= targetIntervals && (summary.stallS ?: 0.0) == 0.0
         if (complete) return Decision(Outcome.OK)
 
@@ -118,18 +119,18 @@ object OutcomeMapper {
         )
     }
 
-    private fun pathProblem(c: RadioCheck, expectedPlmn: String?): String? = when {
+    private fun pathProblem(c: RadioCheck, policy: NetworkPolicy): String? = when {
         c.wifiDefault == true -> "wifi_default"
-        c.isNr == false -> "rat=${c.rat}"
-        expectedPlmn != null && c.plmn != null && c.plmn != expectedPlmn -> "plmn=${c.plmn}"
+        policy.requireNr && c.isNr == false -> "rat=${c.rat}"
+        policy.expectedPlmn != null && c.plmn != null && c.plmn != policy.expectedPlmn -> "plmn=${c.plmn}"
         else -> null
     }
 
     /** Why coverage was lost between [pre] and [post], or null if it wasn't (or isn't known). */
-    private fun lostCoverage(pre: RadioCheck, post: RadioCheck, expectedPlmn: String?): String? = when {
+    private fun lostCoverage(pre: RadioCheck, post: RadioCheck, policy: NetworkPolicy): String? = when {
         post.positivelyNoService -> "post_service=${post.service}"
-        pre.isNr == true && post.isNr == false -> "post_rat=${post.rat}"
-        expectedPlmn != null && pre.plmn == expectedPlmn && post.plmn != null && post.plmn != expectedPlmn ->
+        policy.requireNr && pre.isNr == true && post.isNr == false -> "post_rat=${post.rat}"
+        policy.expectedPlmn != null && pre.plmn == policy.expectedPlmn && post.plmn != null && post.plmn != policy.expectedPlmn ->
             "post_plmn=${post.plmn}"
         pre.cellIp != null && post.cellIp == null && post.service != Service.UNKNOWN -> "post_no_cell_ip"
         else -> null

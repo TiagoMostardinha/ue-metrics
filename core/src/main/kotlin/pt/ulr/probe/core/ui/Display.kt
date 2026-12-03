@@ -1,5 +1,6 @@
 package pt.ulr.probe.core.ui
 
+import pt.ulr.probe.core.path.NetworkPolicy
 import pt.ulr.probe.core.schema.TestSettings
 import java.util.Locale
 
@@ -34,8 +35,9 @@ data class SettingsForm(
     val streams: String,
     val dev: String,
     val plmn: String,
+    val requireNr: Boolean,
 ) {
-    data class Parsed(val settings: TestSettings, val dev: String, val plmn: String)
+    data class Parsed(val settings: TestSettings, val dev: String, val plmn: String, val requireNr: Boolean)
 
     fun parse(): Result<Parsed> {
         val errors = mutableListOf<String>()
@@ -62,14 +64,14 @@ data class SettingsForm(
         if (!Regex("^[a-z0-9-]{1,32}$").matches(d)) errors += "Device id: lowercase letters, digits and dashes (max 32)"
         val p = plmn.trim()
         if (p.isNotEmpty() && !Regex("^\\d{5,6}$").matches(p)) errors += "PLMN must be MCC+MNC (5 or 6 digits), or empty"
-        return if (errors.isEmpty()) Result.success(Parsed(settings, d, p))
+        return if (errors.isEmpty()) Result.success(Parsed(settings, d, p, requireNr))
         else Result.failure(IllegalArgumentException(errors.joinToString("\n")))
     }
 
     companion object {
-        fun from(s: TestSettings, dev: String, plmn: String?) = SettingsForm(
+        fun from(s: TestSettings, dev: String, policy: NetworkPolicy) = SettingsForm(
             s.server, s.dlPort.toString(), s.ulPort.toString(), s.ulS.toString(), s.dlS.toString(),
-            s.omitS.toString(), s.streams.toString(), dev, plmn ?: "",
+            s.omitS.toString(), s.streams.toString(), dev, policy.expectedPlmn ?: "", policy.requireNr,
         )
     }
 }

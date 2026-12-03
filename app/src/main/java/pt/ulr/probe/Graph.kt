@@ -35,7 +35,7 @@ class Graph(app: Application) {
     val device = AndroidDevice(app)
 
     val preflight = AndroidPreflight(app, path, radio, gps,
-        server = { settings.load().server }, expectedPlmn = { settings.expectedPlmn() })
+        server = { settings.load().server }, policy = settings::policy)
 
     private val runner = ProcessIperfRunner(
         executable = File(app.applicationInfo.nativeLibraryDir, "libiperf3.so"),
@@ -54,7 +54,7 @@ class Graph(app: Application) {
         clock = AndroidClock,
         runsDir = runsDir,
         dev = settings::deviceId,
-        expectedPlmn = settings::expectedPlmn,
+        policy = settings::policy,
         radio = radio,
         gps = gps,
         counters = path,

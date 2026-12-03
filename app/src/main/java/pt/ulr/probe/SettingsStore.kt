@@ -1,6 +1,7 @@
 package pt.ulr.probe
 
 import android.content.Context
+import pt.ulr.probe.core.path.NetworkPolicy
 import pt.ulr.probe.core.schema.TestSettings
 
 /** Test parameters and device identity, kept in SharedPreferences and edited on the settings screen. */
@@ -39,8 +40,12 @@ class SettingsStore(context: Context) {
 
     fun setDeviceId(dev: String) = prefs.edit().putString("dev", dev).apply()
 
-    /** The private network's MCC+MNC (e.g. "00101"); empty means "don't check". */
-    fun expectedPlmn(): String? = prefs.getString("plmn", "00101")?.takeIf { it.isNotBlank() }
+    /** Network a run must use: an MCC+MNC to enforce (empty = any network) and whether NR is required. */
+    fun policy(): NetworkPolicy = NetworkPolicy(
+        expectedPlmn = prefs.getString("plmn", "")?.takeIf { it.isNotBlank() },
+        requireNr = prefs.getBoolean("require_nr", true),
+    )
 
-    fun setExpectedPlmn(plmn: String) = prefs.edit().putString("plmn", plmn).apply()
+    fun setPolicy(plmn: String, requireNr: Boolean) =
+        prefs.edit().putString("plmn", plmn).putBoolean("require_nr", requireNr).apply()
 }

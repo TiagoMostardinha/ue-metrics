@@ -16,6 +16,8 @@ fun pickCellIpv4(addresses: List<String>): String? = addresses
 data class PreflightFacts(
     val wifiConnected: Boolean,
     val cellIp: String?,
+    /** The phone has mobile service (any technology). */
+    val inService: Boolean,
     val nrRegistered: Boolean?,
     val plmn: String?,
     val gpsFixAgeMs: Long?,
@@ -30,14 +32,17 @@ object PreflightRules {
     const val MAX_GPS_AGE_MS = 15_000L
 
     /** Problems that block a run, in the order they should be fixed. Empty means ready. */
-    fun blockers(f: PreflightFacts, expectedPlmn: String?): List<String> = buildList {
-        if (f.wifiConnected) add("Wi-Fi is connected: turn it off so tests can only use 5G")
-        if (f.nrRegistered != true) add("Not registered on 5G NR")
-        if (expectedPlmn != null && f.plmn != null && f.plmn != expectedPlmn) {
-            add("On network ${f.plmn}, expected $expectedPlmn")
+    fun blockers(f: PreflightFacts, policy: NetworkPolicy): List<String> = buildList {
+        if (f.wifiConnected) add("Wi-Fi is connected: turn it off so tests can only use the mobile network")
+        if (!f.inService) add("No mobile service: check the SIM and that mobile data is on")
+        else if (policy.requireNr && f.nrRegistered != true) {
+            add("Not on 5G NR: turn off \"Require 5G NR\" in test settings to test on LTE")
         }
-        if (f.cellIp == null) add("No IPv4 address on the cellular data connection")
-        if (f.serverReachable == false) add("iperf3 server does not answer")
+        if (policy.expectedPlmn != null && f.plmn != null && f.plmn != policy.expectedPlmn) {
+            add("On network ${f.plmn}, but settings expect ${policy.expectedPlmn}: change or clear the PLMN in test settings")
+        }
+        if (f.inService && f.cellIp == null) add("Mobile data has no IPv4 address: check mobile data / APN")
+        if (f.serverReachable == false) add("iperf3 server does not answer ping: check the server address and that it is reachable from this SIM")
         if (f.thermalSevere) add("Phone is too hot")
         if (f.batteryPct != null && f.batteryPct < MIN_BATTERY_PCT && f.charging != true) {
             add("Battery below ${MIN_BATTERY_PCT}%: connect the power bank")

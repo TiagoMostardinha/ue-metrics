@@ -17,6 +17,20 @@ object Display {
         else -> "${ms / 60_000} min ago"
     }
 
+    /** Full-scale value for a speed gauge: the smallest "nice" step at or above [bps]. */
+    fun gaugeMaxBps(bps: Double): Double =
+        GAUGE_STEPS_MBPS.firstOrNull { it * 1e6 >= bps }?.times(1e6) ?: (bps * 1.2)
+
+    private val GAUGE_STEPS_MBPS = listOf(5.0, 10.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0, 2500.0)
+
+    /** RSRP quality band for colouring: 2 good, 1 fair, 0 poor, null unknown. */
+    fun rsrpLevel(dbm: Double?): Int? = when {
+        dbm == null -> null
+        dbm >= -90 -> 2
+        dbm >= -105 -> 1
+        else -> 0
+    }
+
     fun bytes(n: Long): String = when {
         n < 1024 -> "$n B"
         n < 1024 * 1024 -> String.format(Locale.ROOT, "%.1f KB", n / 1024.0)

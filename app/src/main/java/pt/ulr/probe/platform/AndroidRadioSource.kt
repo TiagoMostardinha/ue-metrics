@@ -58,6 +58,9 @@ class AndroidRadioSource(context: Context, private val path: CellularPath) : Rad
 
     fun start() = tm.registerTelephonyCallback(executor, callback)
 
+    /** Network operator name shown by the phone (e.g. the private network or the SIM's carrier). */
+    fun operatorName(): String? = runCatching { tm.networkOperatorName }.getOrNull()?.takeIf { it.isNotBlank() }
+
     fun stop() = runCatching { tm.unregisterTelephonyCallback(callback) }
 
     override suspend fun read(): RadioReading {

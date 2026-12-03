@@ -13,6 +13,7 @@ import pt.ulr.probe.core.path.PreflightFacts
 import pt.ulr.probe.core.path.PreflightRules
 import pt.ulr.probe.core.run.GpsSource
 import pt.ulr.probe.core.run.Preflight
+import pt.ulr.probe.core.run.RadioReading
 import pt.ulr.probe.core.run.RadioSource
 
 /**
@@ -39,20 +40,27 @@ class AndroidPreflight(
             // Give the cellular network a moment to become the default.
             repeat(10) { if (path.wifiConnected()) delay(500) }
         }
-        val reading = withTimeoutOrNull(2_000) { radio.read() }
-        val facts = PreflightFacts(
+        val facts = facts(Shell.ping(server()))
+        lastWarnings = PreflightRules.warnings(facts)
+        PreflightRules.blockers(facts, policy())
+    }
+
+    /** Current facts without side effects; [serverReachable] comes from the caller (ping is slow). */
+    suspend fun facts(serverReachable: Boolean?, knownReading: RadioReading? = null): PreflightFacts {
+        val reading = knownReading ?: withTimeoutOrNull(2_000) { runCatching { radio.read() }.getOrNull() }
+        return PreflightFacts(
             wifiConnected = path.wifiConnected(),
             cellIp = path.cellIp,
             inService = reading?.check?.service == Service.IN_SERVICE,
             nrRegistered = reading?.let { it.check.isNr == true && !it.check.positivelyNoService },
             plmn = reading?.check?.plmn,
             gpsFixAgeMs = gps.latest()?.ageMs,
-            serverReachable = Shell.ping(server()),
+            serverReachable = serverReachable,
             batteryPct = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 },
             charging = battery.isCharging,
             thermalSevere = power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE,
         )
-        lastWarnings = PreflightRules.warnings(facts)
-        PreflightRules.blockers(facts, policy())
     }
+
+    fun policyNow(): NetworkPolicy = policy()
 }

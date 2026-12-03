@@ -37,6 +37,8 @@ class Graph(app: Application) {
     val preflight = AndroidPreflight(app, path, radio, gps,
         server = { settings.load().server }, policy = settings::policy)
 
+    val dashboard = DashboardMonitor(radio, gps, path, preflight, server = { settings.load().server })
+
     private val runner = ProcessIperfRunner(
         executable = File(app.applicationInfo.nativeLibraryDir, "libiperf3.so"),
         environment = mapOf(

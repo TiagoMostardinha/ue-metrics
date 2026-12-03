@@ -18,6 +18,12 @@ class DisplayTest {
         assertEquals("2 min ago", Display.age(150_000))
         assertEquals("no data", Display.age(null))
         assertEquals("1.5 MB", Display.bytes(1_572_864))
+        assertEquals(5e6, Display.gaugeMaxBps(0.0), 0.0)
+        assertEquals(25e6, Display.gaugeMaxBps(12e6), 0.0)
+        assertEquals(1000e6, Display.gaugeMaxBps(1000e6), 0.0)
+        assertEquals(3600e6, Display.gaugeMaxBps(3000e6), 1.0)
+        assertEquals(2, Display.rsrpLevel(-80.0))
+        assertEquals(0, Display.rsrpLevel(-115.0))
     }
 
     private val good = SettingsForm.from(TestSettings(server = "10.45.0.1"), "ue01", NetworkPolicy("00101", requireNr = true))

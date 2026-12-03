@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "type": "gps",
+  "dev": "ue01",
+  "run_id": "ue01-20261203T174005Z",
+  "seq": 4,
+  "ts": "2026-12-03T17:40:05.118Z",
+  "mono_ms": 8101000,
+  "lat": 41.17712,
+  "lon": -8.59781,
+  "acc_m": 4.0,
+  "alt_m": 112.0,
+  "spd_mps": 1.3,
+  "brg_deg": 87.0,
+  "provider": "gps",
+  "age_ms": 300,
+  "gps_time_offset_ms": -120
+}

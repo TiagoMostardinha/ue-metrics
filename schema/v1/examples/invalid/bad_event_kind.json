@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "type": "event",
+  "dev": "ue01",
+  "run_id": "ue01-20261203T174005Z",
+  "seq": 341,
+  "ts": "2026-12-03T17:40:05.118Z",
+  "mono_ms": 8301010,
+  "boot_id": "3f2a91c0",
+  "kind": "exploded",
+  "detail": {
+    "last_pci": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "type": "radio",
+  "dev": "UE 01",
+  "run_id": "ue01-20261203T174005Z",
+  "seq": 2,
+  "ts": "2026-12-03T17:40:05.118Z",
+  "mono_ms": 8100950,
+  "boot_id": "3f2a91c0",
+  "rat": "NR_SA",
+  "data_state": "CONNECTED",
+  "plmn": "00101",
+  "pci": 1,
+  "nci": "0x66C000001",
+  "nrarfcn": 650016,
+  "band": 78,
+  "ss_rsrp": -108.0,
+  "ss_rsrq": -12.0,
+  "ss_sinr": 3.5,
+  "age_ms": 420
+}

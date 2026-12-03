@@ -1,0 +1,35 @@
+{
+  "v": 1,
+  "type": "run_start",
+  "dev": "ue01",
+  "run_id": "ue01-20261203T174005Z",
+  "seq": 1,
+  "ts": "2026-12-03T17:40:05.118Z",
+  "mono_ms": 8100000,
+  "boot_id": "3f2a91c0",
+  "label": "n78 pmax23",
+  "settings": {
+    "server": "10.45.0.1",
+    "dl_port": 5201,
+    "ul_port": 5202,
+    "ul_s": 4,
+    "dl_s": 3,
+    "omit_s": 1,
+    "streams": 1,
+    "gap_ms": 500,
+    "cc": "cubic"
+  },
+  "device": {
+    "model": "Pixel 7",
+    "android": "14",
+    "app": "0.1.0",
+    "iperf": "3.20",
+    "rooted": true
+  },
+  "path": {
+    "wifi": "off",
+    "rat": "NR_SA",
+    "plmn": "00101",
+    "cell_ip": "10.45.0.7"
+  }
+}

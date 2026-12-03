@@ -1,0 +1,57 @@
+{
+  "v": 1,
+  "type": "test",
+  "dev": "ue01",
+  "run_id": "ue01-20261203T174005Z",
+  "seq": 121,
+  "ts": "2026-12-03T17:40:05.118Z",
+  "mono_ms": 8163050,
+  "boot_id": "3f2a91c0",
+  "test_id": "ue01-20261203T174005Z/ul/12",
+  "dir": "ul",
+  "port": 5202,
+  "t_start": "2026-12-03T17:41:00.020Z",
+  "mono_start_ms": 8159000,
+  "dur_s": 4.03,
+  "target_s": 4,
+  "n_iv": 3,
+  "bps": 2205000.0,
+  "peak_bps": 2310440.0,
+  "server_bps": 2190000.0,
+  "bytes": 1102500,
+  "retx": 17,
+  "rtt_mean_ms": 44.0,
+  "stall_s": 0.0,
+  "outcome": "OK",
+  "outcome_detail": null,
+  "path_detail": null,
+  "skip_reason": null,
+  "error_detail": null,
+  "exit": 0,
+  "flags": {
+    "rlf_recovered": false,
+    "radio_stale": false,
+    "gps_stale": false,
+    "cell_change": false,
+    "clock_jump": false,
+    "thermal": false
+  },
+  "rf_start": {
+    "pci": 1,
+    "ss_rsrp": -108.0,
+    "ss_sinr": 3.5,
+    "age_ms": 300
+  },
+  "rf_end": {
+    "pci": 1,
+    "ss_rsrp": -110.0,
+    "ss_sinr": 2.0,
+    "age_ms": 500
+  },
+  "gps_start": {
+    "lat": 41.17712,
+    "lon": -8.59781,
+    "acc_m": 4.0,
+    "age_ms": 300
+  }
+}

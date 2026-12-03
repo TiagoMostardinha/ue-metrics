@@ -1,0 +1,699 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TiagoMostardinha/ue-metrics/schema/v1/record.schema.json",
+  "title": "ulr record v1",
+  "description": "One line of runs/<run_id>/phone.jsonl, written on the phone during a run and copied off with adb pull. null means unknown; 0 means a measured zero.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/run_start"
+    },
+    {
+      "$ref": "#/$defs/iv"
+    },
+    {
+      "$ref": "#/$defs/test"
+    },
+    {
+      "$ref": "#/$defs/radio"
+    },
+    {
+      "$ref": "#/$defs/gps"
+    },
+    {
+      "$ref": "#/$defs/event"
+    },
+    {
+      "$ref": "#/$defs/run_stop"
+    },
+    {
+      "$ref": "#/$defs/run_resume"
+    }
+  ],
+  "$defs": {
+    "nstr": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nnum": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "nint": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "nbool": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+    "dir": {
+      "enum": [
+        "ul",
+        "dl"
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "PATH_WRONG",
+        "COV_NO_SERVICE",
+        "COV_DROP",
+        "SRV_FAULT",
+        "NET_NO_DATA",
+        "TEST_TIMEOUT",
+        "TEST_ERROR",
+        "OK_PARTIAL",
+        "OK",
+        "SKIPPED"
+      ]
+    },
+    "envelope": {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "dev",
+        "run_id",
+        "seq",
+        "ts",
+        "mono_ms",
+        "boot_id"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "type": "string"
+        },
+        "dev": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,32}$"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ts": {
+          "$ref": "#/$defs/ts"
+        },
+        "mono_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "boot_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "rf_snapshot": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "pci",
+        "ss_rsrp",
+        "ss_sinr",
+        "age_ms"
+      ],
+      "properties": {
+        "pci": {
+          "$ref": "#/$defs/nint"
+        },
+        "ss_rsrp": {
+          "$ref": "#/$defs/nnum"
+        },
+        "ss_sinr": {
+          "$ref": "#/$defs/nnum"
+        },
+        "age_ms": {
+          "$ref": "#/$defs/nint"
+        }
+      }
+    },
+    "run_start": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "required": [
+        "label",
+        "settings",
+        "device",
+        "path"
+      ],
+      "properties": {
+        "type": {
+          "const": "run_start"
+        },
+        "label": {
+          "$ref": "#/$defs/nstr"
+        },
+        "settings": {
+          "type": "object",
+          "required": [
+            "server",
+            "dl_port",
+            "ul_port",
+            "ul_s",
+            "dl_s",
+            "omit_s",
+            "streams",
+            "gap_ms",
+            "cc"
+          ],
+          "properties": {
+            "server": {
+              "type": "string"
+            },
+            "dl_port": {
+              "type": "integer"
+            },
+            "ul_port": {
+              "type": "integer"
+            },
+            "ul_s": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dl_s": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "omit_s": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "streams": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "gap_ms": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cc": {
+              "type": "string"
+            }
+          }
+        },
+        "device": {
+          "type": "object",
+          "required": [
+            "model",
+            "android",
+            "app",
+            "iperf",
+            "rooted"
+          ],
+          "properties": {
+            "model": {
+              "$ref": "#/$defs/nstr"
+            },
+            "android": {
+              "$ref": "#/$defs/nstr"
+            },
+            "app": {
+              "$ref": "#/$defs/nstr"
+            },
+            "iperf": {
+              "$ref": "#/$defs/nstr"
+            },
+            "rooted": {
+              "$ref": "#/$defs/nbool"
+            }
+          }
+        },
+        "path": {
+          "type": "object",
+          "required": [
+            "wifi",
+            "rat",
+            "plmn",
+            "cell_ip"
+          ],
+          "properties": {
+            "wifi": {
+              "$ref": "#/$defs/nstr"
+            },
+            "rat": {
+              "$ref": "#/$defs/nstr"
+            },
+            "plmn": {
+              "$ref": "#/$defs/nstr"
+            },
+            "cell_ip": {
+              "$ref": "#/$defs/nstr"
+            }
+          }
+        }
+      }
+    },
+    "iv": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "required": [
+        "test_id",
+        "dir",
+        "i",
+        "start_s",
+        "end_s",
+        "omitted",
+        "bytes",
+        "bps",
+        "retx",
+        "cwnd",
+        "rtt_ms"
+      ],
+      "properties": {
+        "type": {
+          "const": "iv"
+        },
+        "test_id": {
+          "type": "string"
+        },
+        "dir": {
+          "$ref": "#/$defs/dir"
+        },
+        "i": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "start_s": {
+          "type": "number"
+        },
+        "end_s": {
+          "type": "number"
+        },
+        "omitted": {
+          "type": "boolean"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "retx": {
+          "$ref": "#/$defs/nint"
+        },
+        "cwnd": {
+          "$ref": "#/$defs/nint"
+        },
+        "rtt_ms": {
+          "$ref": "#/$defs/nnum"
+        }
+      }
+    },
+    "test": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "required": [
+        "test_id",
+        "dir",
+        "port",
+        "t_start",
+        "mono_start_ms",
+        "dur_s",
+        "target_s",
+        "n_iv",
+        "bps",
+        "peak_bps",
+        "server_bps",
+        "bytes",
+        "retx",
+        "rtt_mean_ms",
+        "stall_s",
+        "outcome",
+        "outcome_detail",
+        "path_detail",
+        "skip_reason",
+        "error_detail",
+        "exit",
+        "flags",
+        "rf_start",
+        "rf_end",
+        "gps_start",
+        "path"
+      ],
+      "properties": {
+        "type": {
+          "const": "test"
+        },
+        "test_id": {
+          "type": "string"
+        },
+        "dir": {
+          "$ref": "#/$defs/dir"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "t_start": {
+          "$ref": "#/$defs/ts"
+        },
+        "mono_start_ms": {
+          "type": "integer"
+        },
+        "dur_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "target_s": {
+          "type": "integer"
+        },
+        "n_iv": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bps": {
+          "$ref": "#/$defs/nnum"
+        },
+        "peak_bps": {
+          "$ref": "#/$defs/nnum"
+        },
+        "server_bps": {
+          "$ref": "#/$defs/nnum"
+        },
+        "bytes": {
+          "$ref": "#/$defs/nint"
+        },
+        "retx": {
+          "$ref": "#/$defs/nint"
+        },
+        "rtt_mean_ms": {
+          "$ref": "#/$defs/nnum"
+        },
+        "stall_s": {
+          "$ref": "#/$defs/nnum"
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "outcome_detail": {
+          "$ref": "#/$defs/nstr"
+        },
+        "path_detail": {
+          "$ref": "#/$defs/nstr"
+        },
+        "skip_reason": {
+          "$ref": "#/$defs/nstr"
+        },
+        "error_detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 512
+        },
+        "exit": {
+          "$ref": "#/$defs/nint"
+        },
+        "flags": {
+          "type": "object",
+          "required": [
+            "rlf_recovered",
+            "radio_stale",
+            "gps_stale",
+            "cell_change",
+            "clock_jump",
+            "thermal"
+          ],
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "rf_start": {
+          "$ref": "#/$defs/rf_snapshot"
+        },
+        "rf_end": {
+          "$ref": "#/$defs/rf_snapshot"
+        },
+        "gps_start": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "lat",
+            "lon",
+            "acc_m",
+            "age_ms"
+          ]
+        },
+        "path": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "cell_ip",
+            "mobile_tx_bytes",
+            "mobile_rx_bytes",
+            "rat"
+          ]
+        }
+      }
+    },
+    "radio": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "required": [
+        "rat",
+        "data_state",
+        "plmn",
+        "pci",
+        "nci",
+        "nrarfcn",
+        "band",
+        "ss_rsrp",
+        "ss_rsrq",
+        "ss_sinr",
+        "age_ms"
+      ],
+      "properties": {
+        "type": {
+          "const": "radio"
+        },
+        "rat": {
+          "$ref": "#/$defs/nstr"
+        },
+        "data_state": {
+          "$ref": "#/$defs/nstr"
+        },
+        "plmn": {
+          "$ref": "#/$defs/nstr"
+        },
+        "pci": {
+          "$ref": "#/$defs/nint"
+        },
+        "nci": {
+          "$ref": "#/$defs/nstr"
+        },
+        "nrarfcn": {
+          "$ref": "#/$defs/nint"
+        },
+        "band": {
+          "$ref": "#/$defs/nint"
+        },
+        "ss_rsrp": {
+          "$ref": "#/$defs/nnum"
+        },
+        "ss_rsrq": {
+          "$ref": "#/$defs/nnum"
+        },
+        "ss_sinr": {
+          "$ref": "#/$defs/nnum"
+        },
+        "age_ms": {
+          "$ref": "#/$defs/nint"
+        }
+      }
+    },
+    "gps": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "required": [
+        "lat",
+        "lon",
+        "acc_m",
+        "alt_m",
+        "spd_mps",
+        "brg_deg",
+        "provider",
+        "age_ms",
+        "gps_time_offset_ms"
+      ],
+      "properties": {
+        "type": {
+          "const": "gps"
+        },
+        "lat": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -180,
+          "maximum": 180
+        },
+        "acc_m": {
+          "$ref": "#/$defs/nnum"
+        },
+        "alt_m": {
+          "$ref": "#/$defs/nnum"
+        },
+        "spd_mps": {
+          "$ref": "#/$defs/nnum"
+        },
+        "brg_deg": {
+          "$ref": "#/$defs/nnum"
+        },
+        "provider": {
+          "$ref": "#/$defs/nstr"
+        },
+        "age_ms": {
+          "$ref": "#/$defs/nint"
+        },
+        "gps_time_offset_ms": {
+          "$ref": "#/$defs/nint"
+        }
+      }
+    },
+    "event": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "properties": {
+        "type": {
+          "const": "event"
+        },
+        "kind": {
+          "enum": [
+            "cell_lost",
+            "cell_found",
+            "cell_change",
+            "rat_change",
+            "ip_change",
+            "wifi_on",
+            "gps_lost",
+            "gps_found",
+            "thermal",
+            "storage_low",
+            "clock_jump",
+            "iperf_exec_error"
+          ]
+        },
+        "detail": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      }
+    },
+    "run_stop": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "required": [
+        "reason",
+        "final_seq",
+        "counts"
+      ],
+      "properties": {
+        "type": {
+          "const": "run_stop"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "final_seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "run_resume": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "required": [
+        "prev_boot_id",
+        "last_seq_before",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "run_resume"
+        },
+        "prev_boot_id": {
+          "$ref": "#/$defs/nstr"
+        },
+        "last_seq_before": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -3,11 +3,13 @@ kotlin = "2.2.10"
 kotlinxSerialization = "1.9.0"
 kotlinxCoroutines = "1.10.2"
 junit = "4.13.2"
+jsonSchemaValidator = "1.5.8"
 
 [libraries]
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
+json-schema-validator = { group = "com.networknt", name = "json-schema-validator", version.ref = "jsonSchemaValidator" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]

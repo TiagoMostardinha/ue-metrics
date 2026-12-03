@@ -92,8 +92,9 @@ class RunController(
     private val scope: CoroutineScope,
     private val clock: Clock,
     private val runsDir: File,
-    private val dev: String,
-    private val expectedPlmn: String?,
+    /** Device id and expected PLMN are read at each run start, so settings changes apply without a restart. */
+    private val dev: () -> String,
+    private val expectedPlmn: () -> String?,
     private val radio: RadioSource,
     private val gps: GpsSource,
     private val counters: MobileCounters,
@@ -122,7 +123,7 @@ class RunController(
             val runId = newRunId()
             val pre = readRadio()
             val journal = try {
-                RunJournal(runsDir, dev, runId, device.bootId(), clock).also { j ->
+                RunJournal(runsDir, dev(), runId, device.bootId(), clock).also { j ->
                     j.append {
                         RunStart(dev = it.dev, runId = it.runId, seq = it.seq, ts = it.ts, monoMs = it.monoMs,
                             bootId = it.bootId, label = label, settings = settings,
@@ -154,7 +155,7 @@ class RunController(
         _live.value = LiveState(state = RunState.RUNNING, runId = runId, label = start.label)
         job = scope.launch {
             val journal = try {
-                RunJournal(runsDir, dev, runId, device.bootId(), clock).also { j ->
+                RunJournal(runsDir, dev(), runId, device.bootId(), clock).also { j ->
                     val rec = j.recovery
                     j.append {
                         RunResume(dev = it.dev, runId = it.runId, seq = it.seq, ts = it.ts, monoMs = it.monoMs,
@@ -293,7 +294,7 @@ class RunController(
         val port = if (dir == Direction.UL) s.ulPort else s.dlPort
         val target = if (dir == Direction.UL) s.ulS else s.dlS
 
-        OutcomeMapper.beforeTest(skipReason, pre.check, expectedPlmn)?.let { d ->
+        OutcomeMapper.beforeTest(skipReason, pre.check, expectedPlmn())?.let { d ->
             return writeTest(journal, testId, dir, port, wallStart, monoStart, target, d, pre, null, gpsStart,
                 run = null, exec = null, mobileTx = null, mobileRx = null)
         }
@@ -331,7 +332,7 @@ class RunController(
             val mobileTx = if (tx0 != null && tx1 != null) tx1 - tx0 else null
             val mobileRx = if (rx0 != null && rx1 != null) rx1 - rx0 else null
             val decision = OutcomeMapper.afterTest(
-                pre.check, post.check, expectedPlmn,
+                pre.check, post.check, expectedPlmn(),
                 ExecInfo(exec.execError, exec.timedOut, exec.exitCode),
                 run, run.summarize(), target,
                 if (dir == Direction.UL) mobileTx else mobileRx,
@@ -408,7 +409,7 @@ class RunController(
         else -> null
     }
 
-    private fun newRunId(): String = "$dev-" + RUN_ID_TIME.format(Instant.ofEpochMilli(clock.wallMs()))
+    private fun newRunId(): String = "${dev()}-" + RUN_ID_TIME.format(Instant.ofEpochMilli(clock.wallMs()))
 
     companion object {
         const val SAMPLE_PERIOD_MS = 1_000L

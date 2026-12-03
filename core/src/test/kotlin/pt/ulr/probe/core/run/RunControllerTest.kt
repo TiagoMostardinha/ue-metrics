@@ -125,7 +125,7 @@ class RunControllerTest {
     private fun okRunner() = FakeRunner(counters) { _, args -> if ("-R" in args) "dl_ok.jsonl" else "ul_ok.jsonl" }
 
     private fun TestScope.controller(runner: IperfRunner, scope: CoroutineScope = this) =
-        RunController(scope, TestClock(this), tmp.root, "ue01", "00101", radio, FakeGps(), counters, runner, preflight, device)
+        RunController(scope, TestClock(this), tmp.root, { "ue01" }, { "00101" }, radio, FakeGps(), counters, runner, preflight, device)
 
     private fun records(): List<Record> {
         val dir = tmp.root.listFiles()!!.single()
